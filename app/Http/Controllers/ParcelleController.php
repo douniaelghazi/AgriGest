@@ -7,11 +7,20 @@ use Illuminate\Http\Request;
 
 class ParcelleController extends Controller
 {
-public function index()
+public function index(Request $request)
 {
-    $parcelles = Parcelle::all();
+    $q      = trim((string) $request->query('q'));
+    $statut = $request->query('statut');
 
-    return view('parcelles.index', compact('parcelles'));
+    $parcelles = Parcelle::query()
+        ->when($q, fn ($query) => $query
+            ->where('nom', 'like', "%{$q}%")
+            ->orWhere('culture', 'like', "%{$q}%"))
+        ->when($statut && $statut !== '', fn ($query) => $query
+            ->where('statut', $statut))
+        ->get();
+
+    return view('parcelles.index', compact('parcelles', 'q', 'statut'));
 }
     // Afficher le formulaire d'ajout
     public function create()
